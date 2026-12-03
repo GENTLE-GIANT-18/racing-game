@@ -10,6 +10,9 @@ export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAY = 'play';
 export const SCREEN_PAUSED = 'paused';
 export const SCREEN_OVER = 'over';
+// The finish-line crossing moment: a real race frame (no results panel),
+// used only for the finish screenshot.
+export const SCREEN_CROSSING = 'crossing';
 
 export const START_BUTTON = { x: 490, y: 372, w: 300, h: 64 };
 export const RESTART_BUTTON = { x: 490, y: 372, w: 300, h: 56 };
@@ -157,41 +160,55 @@ export function createRenderer(canvas) {
   // container stacks and a dock crane — all inside the circuit, never
   // on the road, so the infield reads as a harbour, not an empty void.
   function drawMarina() {
-    // Pier across the lower infield.
+    // Pier across the lower infield, wider now, with lamp posts whose
+    // glow dots read at thumbnail size.
     ctx.fillStyle = '#5a3d24';
-    ctx.fillRect(360, 468, 560, 18);
+    ctx.fillRect(360, 466, 560, 22);
     ctx.fillStyle = '#7a5230';
-    for (let x = 372; x < 920; x += 28) ctx.fillRect(x, 468, 3, 18);
+    for (let x = 372; x < 920; x += 28) ctx.fillRect(x, 466, 3, 22);
     ctx.fillStyle = '#3a2817';
-    for (let x = 380; x < 920; x += 90) ctx.fillRect(x, 486, 8, 12);
-    // Boats moored in the infield water.
+    for (let x = 380; x < 920; x += 90) ctx.fillRect(x, 488, 8, 12);
+    for (let x = 400; x < 920; x += 104) {
+      ctx.fillStyle = '#2a3352';
+      ctx.fillRect(x, 452, 4, 14);
+      ctx.fillStyle = '#ffd23f';
+      ctx.shadowColor = '#ffd23f';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(x + 2, 450, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    // Boats moored in the infield water — bigger hulls and sails now,
+    // five boats, so the marina reads in every screenshot.
     const boats = [
       { x: 430, y: 250, hull: '#ff5d73', sail: '#ffd23f' },
       { x: 700, y: 225, hull: '#4cc9f0', sail: '#5ef2d6' },
       { x: 900, y: 285, hull: '#c77dff', sail: '#ff5d73' },
       { x: 560, y: 330, hull: '#ffb347', sail: '#4cc9f0' },
+      { x: 780, y: 380, hull: '#5ef2d6', sail: '#ffd23f' },
     ];
     for (const b of boats) {
       // Hull.
       ctx.fillStyle = b.hull;
       ctx.beginPath();
-      ctx.ellipse(b.x, b.y, 42, 13, 0, 0, Math.PI * 2);
+      ctx.ellipse(b.x, b.y, 50, 15, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = 'rgba(6, 18, 31, 0.6)';
-      ctx.fillRect(b.x - 42, b.y - 2, 84, 4);
+      ctx.fillRect(b.x - 50, b.y - 2, 100, 4);
       // Mast and neon sail.
       ctx.strokeStyle = '#f2f5ff';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(b.x, b.y - 4);
-      ctx.lineTo(b.x, b.y - 52);
+      ctx.lineTo(b.x, b.y - 62);
       ctx.stroke();
       ctx.fillStyle = b.sail;
       ctx.globalAlpha = 0.9;
       ctx.beginPath();
-      ctx.moveTo(b.x + 2, b.y - 50);
+      ctx.moveTo(b.x + 2, b.y - 60);
       ctx.lineTo(b.x + 2, b.y - 8);
-      ctx.lineTo(b.x + 30, b.y - 8);
+      ctx.lineTo(b.x + 36, b.y - 8);
       ctx.closePath();
       ctx.fill();
       ctx.globalAlpha = 1;
@@ -200,8 +217,8 @@ export function createRenderer(canvas) {
       ctx.globalAlpha = 0.35;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(b.x - 30, b.y + 22);
-      ctx.lineTo(b.x + 30, b.y + 22);
+      ctx.moveTo(b.x - 36, b.y + 24);
+      ctx.lineTo(b.x + 36, b.y + 24);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
@@ -218,7 +235,8 @@ export function createRenderer(canvas) {
       ctx.strokeRect(x, y, 52, 24);
     }
     // Lighthouse in the upper-right infield: red/white stripes, a lit
-    // lamp room and a beam, so the harbour reads at a glance.
+    // lamp room and a wide beam, so the harbour reads at a glance —
+    // the beam is now twice as wide and sweeps across the infield water.
     ctx.fillStyle = '#f2f5ff';
     ctx.beginPath();
     ctx.moveTo(1002, 292); ctx.lineTo(1012, 216); ctx.lineTo(1032, 216); ctx.lineTo(1042, 292);
@@ -235,13 +253,23 @@ export function createRenderer(canvas) {
     ctx.fill();
     ctx.fillStyle = '#ffd23f';
     ctx.shadowColor = '#ffd23f';
-    ctx.shadowBlur = 16;
-    ctx.fillRect(1010, 202, 24, 14);
+    ctx.shadowBlur = 20;
+    ctx.fillRect(1008, 200, 28, 16);
     ctx.shadowBlur = 0;
-    ctx.fillStyle = 'rgba(255, 210, 63, 0.18)';
+    ctx.fillStyle = 'rgba(255, 210, 63, 0.30)';
     ctx.beginPath();
-    ctx.moveTo(1010, 209); ctx.lineTo(930, 180); ctx.lineTo(930, 238); ctx.lineTo(1010, 209);
+    ctx.moveTo(1008, 208); ctx.lineTo(890, 148); ctx.lineTo(890, 268); ctx.lineTo(1008, 208);
     ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 210, 63, 0.14)';
+    ctx.beginPath();
+    ctx.moveTo(1036, 208); ctx.lineTo(1140, 176); ctx.lineTo(1140, 240); ctx.lineTo(1036, 208);
+    ctx.closePath();
+    ctx.fill();
+    // Lamp glow where the beam starts, so the beam has a visible source.
+    ctx.fillStyle = 'rgba(255, 210, 63, 0.5)';
+    ctx.beginPath();
+    ctx.arc(1022, 208, 10, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -450,6 +478,30 @@ export function createRenderer(canvas) {
     ctx.closePath();
   }
 
+  // Particles from real game events (nitro embers, boost sparks, skid
+  // smoke, bursts, finish confetti), drawn after the cars so they read
+  // in a still frame. Smoke is soft and grey; embers/sparks/confetti
+  // are bright and fade with their remaining life.
+  function drawParticles(state) {
+    for (const p of state.particles) {
+      const a = Math.max(0, p.life / p.maxLife);
+      ctx.globalAlpha = p.kind === 'smoke' ? a * 0.45 : a;
+      ctx.fillStyle = p.colour;
+      if (p.kind === 'confetti') {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.life * 6);
+        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        ctx.restore();
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (p.kind === 'smoke' ? (1.6 - a * 0.6) : 1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function panel(x, y, w, h) {
     ctx.fillStyle = 'rgba(13, 19, 38, 0.93)';
     ctx.strokeStyle = PALETTE.panelEdge;
@@ -498,8 +550,8 @@ export function createRenderer(canvas) {
     ctx.fillRect(118, WORLD.height - 44, 104 * (player.nitro / CAR.nitroMax), 13);
     // Bottom-right: minimap with live dots.
     drawMinimap(state);
-    // Centre message (lap banner).
-    if (state.messageTimer > 0 && screen === SCREEN_PLAY) {
+    // Centre message (lap banner) — shown in play and in the crossing shot.
+    if (state.messageTimer > 0 && (screen === SCREEN_PLAY || screen === SCREEN_CROSSING)) {
       ctx.textAlign = 'center';
       ctx.font = `800 34px ${FONT}`;
       ctx.fillStyle = 'rgba(6, 18, 31, 0.7)';
@@ -507,6 +559,16 @@ export function createRenderer(canvas) {
       ctx.fillRect(WORLD.width / 2 - w / 2, 118, w, 48);
       ctx.fillStyle = PALETTE.gold;
       ctx.fillText(state.message, WORLD.width / 2, 152);
+    }
+    // Callout line under the banner: BEST LAP / TOOK THE LEAD / FINISH.
+    if (state.calloutTimer > 0 && (screen === SCREEN_PLAY || screen === SCREEN_CROSSING)) {
+      ctx.textAlign = 'center';
+      ctx.font = `800 22px ${FONT}`;
+      ctx.fillStyle = 'rgba(6, 18, 31, 0.7)';
+      const w = ctx.measureText(state.callout).width + 32;
+      ctx.fillRect(WORLD.width / 2 - w / 2, 172, w, 34);
+      ctx.fillStyle = '#5ef2d6';
+      ctx.fillText(state.callout, WORLD.width / 2, 197);
     }
     // Countdown.
     if (screen === SCREEN_PLAY && state.countdown > 0) {
@@ -631,9 +693,11 @@ export function createRenderer(canvas) {
       drawTrack();
       const labelBoxes = [];
       for (const car of state.cars) drawCar(car);
+      drawParticles(state);
       for (const car of state.cars) drawCarLabel(car, labelBoxes);
       // Overlays first, HUD last, so lap / speed / place are never dimmed
-      // under a title or results panel.
+      // under a title or results panel. The crossing shot has no overlay:
+      // it is a race frame, with the FINISH banner drawn by the HUD.
       if (screen === SCREEN_TITLE) {
         drawTitle(state, bestMs);
       } else if (screen === SCREEN_OVER) {

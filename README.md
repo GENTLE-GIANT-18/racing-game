@@ -19,6 +19,15 @@ The race is a real contest, not a time trial alone: rivals follow the racing lin
 
 All art is drawn on canvas and all sounds are synthesised in the browser with WebAudio (engine hum, countdown beeps, lap chimes, boost whooshes, collision thuds); nothing is loaded from the network.
 
+## What is in the game
+
+- **3 laps** of a neon harbour circuit at night against three rival drivers — Vex, Kiko and Mara — with live places 1st–4th, lap counter, race timer, best lap, live speed in km/h, nitro gauge and a minimap with live dots.
+- **Harbour scenery:** night water, a neon skyline, a striped lighthouse with a wide beam, a wooden pier with lamps, five moored sailboats, container stacks and quay cranes.
+- **Hazards and boosts:** 4 boost pads, 3 oil slicks that spin you, 3 crates that stop you cold, walls that scrub your speed, and nitro (Shift) that fires you to 560 px/s.
+- **Real feedback, not decoration:** nitro embers trail the car while boosting, boost pads burst sparks, hard steering leaves skid smoke, oil and crate hits burst, and the finish line bursts confetti. BEST LAP and TOOK THE LEAD callouts are real game events, shown under the lap banner.
+- **Full race flow:** 3-2-1-GO countdown, pause (P), mute (M), restart (R), results screen with all 3 lap times, and a best-ever race time kept in the browser between visits.
+- **Screenshots:** 4 real renders — a lap-2 nitro cover, a mid-race boost moment, the finish-line crossing with confetti, and a final-lap action shot.
+
 ## How to play
 
 - **↑ / W** accelerate · **↓ / S** brake / reverse · **← → / A D** steer

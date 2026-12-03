@@ -42,6 +42,17 @@ function makeCar(name, colour, isPlayer, gridSlot) {
   };
 }
 
+function fmtSecs(seconds) {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return '--:--.---';
+  const m = Math.floor(seconds / 60);
+  const s = seconds - m * 60;
+  return `${String(m).padStart(2, '0')}:${s.toFixed(3).padStart(6, '0')}`;
+}
+
+function ordinal(n) {
+  return n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`;
+}
+
 export function createWorld() {
   const cars = [
     makeCar(PLAYER.name, PLAYER.colour, true, 3),
@@ -60,8 +71,47 @@ export function createWorld() {
     bestLap: null,
     message: '',
     messageTimer: 0,
+    // Real feedback state: particles (nitro embers, boost sparks, skid
+    // smoke, crate/oil bursts, finish confetti) and a callout line
+    // (BEST LAP / TOOK THE LEAD), all spawned by real game events, so
+    // the screenshots show genuine feedback, never pasted-on text.
+    particles: [],
+    callout: '',
+    calloutTimer: 0,
+    rng: 12345,
+    prevPlace: 4,
   };
   return { state, step, reset };
+
+  /** Deterministic pseudo-random in [0, 1): the same race always gives the same particles. */
+  function rand() {
+    state.rng = (state.rng * 1103515245 + 12345) & 0x7fffffff;
+    return state.rng / 0x7fffffff;
+  }
+
+  function spawnParticle(x, y, vx, vy, life, size, colour, kind) {
+    if (state.particles.length >= 400) return;
+    state.particles.push({ x, y, vx, vy, life, maxLife: life, size, colour, kind });
+  }
+
+  function spawnBurst(x, y, colours, n, speed, life, size, kind) {
+    for (let i = 0; i < n; i += 1) {
+      const a = rand() * Math.PI * 2;
+      const v = speed * (0.4 + rand() * 0.8);
+      spawnParticle(x, y, Math.cos(a) * v, Math.sin(a) * v, life * (0.6 + rand() * 0.7), size * (0.7 + rand() * 0.6), colours[i % colours.length], kind);
+    }
+  }
+
+  function updateParticles(dt) {
+    for (const p of state.particles) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= (1 - 1.2 * dt);
+      p.vy *= (1 - 1.2 * dt);
+      p.life -= dt;
+    }
+    state.particles = state.particles.filter((p) => p.life > 0);
+  }
 
   function reset() {
     const fresh = createWorld();
@@ -75,6 +125,11 @@ export function createWorld() {
     state.bestLap = null;
     state.message = '';
     state.messageTimer = 0;
+    state.particles = [];
+    state.callout = '';
+    state.calloutTimer = 0;
+    state.rng = 12345;
+    state.prevPlace = 4;
   }
 
   function step(dt, input, isTitleDemo) {
@@ -90,6 +145,8 @@ export function createWorld() {
       state.time += dt;
     }
     if (state.messageTimer > 0) state.messageTimer -= dt;
+    if (state.calloutTimer > 0) state.calloutTimer -= dt;
+    updateParticles(dt);
 
     for (const car of state.cars) {
       if (car.finished) continue;
@@ -104,11 +161,17 @@ export function createWorld() {
         const lapTime = state.time - state.lastLapMark;
         state.lastLapMark = state.time;
         state.lapTimes.push(lapTime);
-        if (state.bestLap === null || lapTime < state.bestLap) state.bestLap = lapTime;
+        const isBest = state.bestLap === null || lapTime < state.bestLap;
+        if (isBest) state.bestLap = lapTime;
         car.nitro = Math.min(CAR.nitroMax, car.nitro + CAR.nitroLapBonus);
         events |= EVENT_LAP;
         state.message = lap <= LAPS ? `Lap ${lap} of ${LAPS}` : 'Final lap!';
         state.messageTimer = 1.6;
+        // A new best lap is a real callout, shown under the lap banner.
+        if (isBest && state.lapTimes.length > 1) {
+          state.callout = `BEST LAP ${fmtSecs(lapTime)}`;
+          state.calloutTimer = 2.2;
+        }
       }
       if (car.progress >= LAPS * TRACK_LENGTH && !car.finished) {
         car.finished = true;
@@ -118,7 +181,16 @@ export function createWorld() {
           // The final lap's time, so the results screen lists all three laps.
           const finalLap = state.time - state.lastLapMark;
           state.lapTimes.push(finalLap);
-          if (state.bestLap === null || finalLap < state.bestLap) state.bestLap = finalLap;
+          const isBest = state.bestLap === null || finalLap < state.bestLap;
+          if (isBest) state.bestLap = finalLap;
+          // Finish confetti: a real burst at the line and at the car.
+          const line = pointAt(0);
+          spawnBurst(line.x, line.y, ['#ffd23f', '#22e6ff', '#ff5d73', '#f2f5ff', '#5ef2d6'], 50, 260, 2.2, 5, 'confetti');
+          spawnBurst(car.x, car.y, ['#ffd23f', '#5ef2d6', '#f2f5ff'], 30, 200, 1.8, 4, 'confetti');
+          state.message = `FINISH! ${ordinal(car.place)} — ${fmtSecs(state.time)}`;
+          state.messageTimer = 3;
+          state.callout = car.place === 1 ? 'YOU WIN THE GRAND PRIX!' : `FINISHED ${ordinal(car.place).toUpperCase()} OF 4`;
+          state.calloutTimer = 3;
         }
       }
     }
@@ -131,6 +203,19 @@ export function createWorld() {
       return b.progress - a.progress;
     });
     order.forEach((car, i) => { car.place = i + 1; });
+    // A lead change for the player is a real callout (unless a lap
+    // callout is already showing, so the two never fight).
+    if (racing && !state.cars[0].finished && state.cars[0].place < state.prevPlace && state.calloutTimer <= 0) {
+      state.callout = state.cars[0].place === 1 ? 'TOOK THE LEAD!' : `UP TO ${ordinal(state.cars[0].place).toUpperCase()}!`;
+      state.calloutTimer = 1.8;
+    }
+    state.prevPlace = state.cars[0].place;
+    // The finish message above used the place from the previous step;
+    // correct it now that places are final for this step.
+    if (state.cars[0].finished && state.message.startsWith('FINISH!')) {
+      state.message = `FINISH! ${ordinal(state.cars[0].place)} — ${fmtSecs(state.cars[0].finishTime ?? state.time)}`;
+      state.callout = state.cars[0].place === 1 ? 'YOU WIN THE GRAND PRIX!' : `FINISHED ${ordinal(state.cars[0].place).toUpperCase()} OF 4`;
+    }
 
     // A rival that finishes also records its time; the race ends when the
     // player finishes, or when every car has finished.
@@ -237,6 +322,25 @@ export function createWorld() {
     }
     car.nearSPrev = near.s;
 
+    // Nitro embers: while boosting at speed, the car trails glowing
+    // embers behind it — real feedback, visible in a still frame.
+    if (car.boostTimer > 0 && canMove && Math.abs(car.speed) > 50) {
+      const bx = car.x - Math.cos(car.angle) * (CAR.length / 2 + 8);
+      const by = car.y - Math.sin(car.angle) * (CAR.length / 2 + 8);
+      spawnParticle(bx + (rand() - 0.5) * 10, by + (rand() - 0.5) * 10,
+        -Math.cos(car.angle) * 120 + (rand() - 0.5) * 60, -Math.sin(car.angle) * 120 + (rand() - 0.5) * 60,
+        0.5 + rand() * 0.3, 3 + rand() * 2, rand() < 0.5 ? '#ffb347' : '#ffd23f', 'ember');
+      spawnParticle(bx, by, -Math.cos(car.angle) * 80, -Math.sin(car.angle) * 80,
+        0.4, 2, '#ff5d73', 'ember');
+    }
+    // Skid smoke: hard steering at speed leaves grey puffs at the rear.
+    if (Math.abs(drive.steer ?? 0) > 0.7 && Math.abs(car.speed) > 250 && canMove) {
+      const bx = car.x - Math.cos(car.angle) * (CAR.length / 2);
+      const by = car.y - Math.sin(car.angle) * (CAR.length / 2);
+      spawnParticle(bx + (rand() - 0.5) * 14, by + (rand() - 0.5) * 14,
+        (rand() - 0.5) * 30, (rand() - 0.5) * 30, 0.8 + rand() * 0.4, 5 + rand() * 4, '#9aa5c4', 'smoke');
+    }
+
     // Boost pads.
     if (car.boostCooldown <= 0) {
       for (const pad of BOOST_PADS) {
@@ -246,6 +350,8 @@ export function createWorld() {
           car.boostTimer = 1.2;
           car.boostCooldown = 2;
           events |= EVENT_BOOST;
+          // Spark burst on the pad, so the boost reads even before the flame.
+          spawnBurst(car.x, car.y, ['#22e6ff', '#f2f5ff', '#ffd23f'], 14, 180, 0.7, 3.5, 'spark');
           break;
         }
       }
@@ -261,6 +367,7 @@ export function createWorld() {
           car.speed *= 0.6;
           car.oilCooldown = 2;
           events |= EVENT_SPIN;
+          spawnBurst(car.x, car.y, ['#7b2fbe', '#c8a0ff', '#f2f5ff'], 12, 150, 0.8, 3.5, 'spark');
           break;
         }
       }
@@ -280,6 +387,7 @@ export function createWorld() {
           car.speed *= 0.45;
           car.hitCooldown = 1;
           events |= EVENT_HIT;
+          spawnBurst(px, py, ['#ffb347', '#ff5d73', '#ffd23f'], 12, 170, 0.7, 3.5, 'spark');
           break;
         }
       }
