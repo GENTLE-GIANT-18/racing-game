@@ -34,6 +34,10 @@ export const RIVALS = [
   { name: 'Vex', colour: '#ff5d73', speed: 318, offset: -20 },
   { name: 'Kiko', colour: '#ffd23f', speed: 332, offset: 18 },
   { name: 'Mara', colour: '#4cc9f0', speed: 306, offset: 0 },
+  // F6 (round 3): two more rivals — a six-car grid, so every shot shows
+  // a real fight. Nia is quick on the straights, Otto is steady mid-pack.
+  { name: 'Nia', colour: '#ff9f1c', speed: 324, offset: -8 },
+  { name: 'Otto', colour: '#b388ff', speed: 310, offset: 10 },
 ];
 
 export const PLAYER = { name: 'You', colour: '#5ef2d6' };

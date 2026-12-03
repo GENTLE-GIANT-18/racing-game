@@ -5,20 +5,24 @@
 
 import { TRACK_HALF_WIDTH } from './config.js';
 
-/** Control points of the loop, in world pixels. Start/finish is the bottom straight. */
+/** Control points of the loop, in world pixels. Start/finish is the bottom straight.
+ * Shape (F5, round 3): a harbour hook, not a rectangle — the top edge dips
+ * into a bay at point 7 (the harbour inlet), the west end is a tight
+ * hairpin (points 10–11), the east end a wide sweeper. The silhouette is
+ * recognisable from the cover: a hook, not an oval. */
 export const CONTROL_POINTS = [
-  { x: 640, y: 606 },
-  { x: 930, y: 606 },
-  { x: 1130, y: 540 },
-  { x: 1185, y: 330 },
-  { x: 1080, y: 150 },
-  { x: 820, y: 108 },
-  { x: 580, y: 150 },
-  { x: 360, y: 112 },
-  { x: 185, y: 215 },
-  { x: 140, y: 420 },
-  { x: 265, y: 555 },
-  { x: 430, y: 612 },
+  { x: 560, y: 606 },
+  { x: 920, y: 606 },
+  { x: 1130, y: 570 },
+  { x: 1195, y: 400 },
+  { x: 1100, y: 215 },
+  { x: 915, y: 150 },
+  { x: 795, y: 225 },
+  { x: 635, y: 135 },
+  { x: 380, y: 105 },
+  { x: 185, y: 185 },
+  { x: 135, y: 385 },
+  { x: 310, y: 595 },
 ];
 
 const SAMPLES = 720;
@@ -88,7 +92,7 @@ export function pointAt(s) {
 /**
  * Nearest centreline sample to (x, y). Searches a window around `hint`
  * first (cars move only a few pixels a step), falling back to a full scan
- * when the hint is stale, so this stays cheap at 60 Hz for four cars.
+ * when the hint is stale, so this stays cheap at 60 Hz for six cars.
  */
 export function nearestOnTrack(x, y, hint = 0) {
   let bestIdx = hint;

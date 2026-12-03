@@ -83,7 +83,7 @@ function runGame() {
       bestMs = totalMs;
       saveBest(bestMs);
     }
-    announce(`Race over. You finished ${player.place} of 4 in ${renderer.fmtTime(totalMs / 1000)}.`);
+    announce(`Race over. You finished ${player.place} of ${world.state.cars.length} in ${renderer.fmtTime(totalMs / 1000)}.`);
   }
 
   function inRect(click, rect) {

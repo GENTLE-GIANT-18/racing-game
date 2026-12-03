@@ -1,4 +1,4 @@
-// The race itself: four cars on the harbour circuit, lap counting by
+// The race itself: six cars on the harbour circuit, lap counting by
 // distance travelled along the track, boost pads, oil slicks, crates,
 // nitro and simple rival AI. Pure simulation — no DOM, no canvas — so the
 // same step runs in the browser and in Node logic tests.
@@ -54,11 +54,11 @@ function ordinal(n) {
 }
 
 export function createWorld() {
+  // Six cars on the grid: the player starts at the back (slot 5), so the
+  // race is a fight through the field, not a procession from pole.
   const cars = [
-    makeCar(PLAYER.name, PLAYER.colour, true, 3),
-    makeCar(RIVALS[0].name, RIVALS[0].colour, false, 0),
-    makeCar(RIVALS[1].name, RIVALS[1].colour, false, 1),
-    makeCar(RIVALS[2].name, RIVALS[2].colour, false, 2),
+    makeCar(PLAYER.name, PLAYER.colour, true, RIVALS.length),
+    ...RIVALS.map((r, i) => makeCar(r.name, r.colour, false, i)),
   ];
   const state = {
     cars,
@@ -79,7 +79,12 @@ export function createWorld() {
     callout: '',
     calloutTimer: 0,
     rng: 12345,
-    prevPlace: 4,
+    prevPlace: cars.length,
+    // F7 (round 3): the sky opens on the final lap — light rain and a wet
+    // track from lap 3 on. A real race state (set when the player starts
+    // lap 3), so the action/finish shots show genuine wet weather and the
+    // lap-2 shots stay dry.
+    rain: false,
   };
   return { state, step, reset };
 
@@ -129,7 +134,8 @@ export function createWorld() {
     state.callout = '';
     state.calloutTimer = 0;
     state.rng = 12345;
-    state.prevPlace = 4;
+    state.prevPlace = state.cars.length;
+    state.rain = false;
   }
 
   function step(dt, input, isTitleDemo) {
@@ -158,6 +164,8 @@ export function createWorld() {
       if (lap > car.lap) {
         car.lap = lap;
         if (!car.isPlayer) continue;
+        // The final lap is wet: rain starts the moment lap 3 begins.
+        if (lap === LAPS) state.rain = true;
         const lapTime = state.time - state.lastLapMark;
         state.lastLapMark = state.time;
         state.lapTimes.push(lapTime);
@@ -189,7 +197,7 @@ export function createWorld() {
           spawnBurst(car.x, car.y, ['#ffd23f', '#5ef2d6', '#f2f5ff'], 30, 200, 1.8, 4, 'confetti');
           state.message = `FINISH! ${ordinal(car.place)} — ${fmtSecs(state.time)}`;
           state.messageTimer = 3;
-          state.callout = car.place === 1 ? 'YOU WIN THE GRAND PRIX!' : `FINISHED ${ordinal(car.place).toUpperCase()} OF 4`;
+          state.callout = car.place === 1 ? 'YOU WIN THE GRAND PRIX!' : `FINISHED ${ordinal(car.place).toUpperCase()} OF ${state.cars.length}`;
           state.calloutTimer = 3;
         }
       }
@@ -214,7 +222,7 @@ export function createWorld() {
     // correct it now that places are final for this step.
     if (state.cars[0].finished && state.message.startsWith('FINISH!')) {
       state.message = `FINISH! ${ordinal(state.cars[0].place)} — ${fmtSecs(state.cars[0].finishTime ?? state.time)}`;
-      state.callout = state.cars[0].place === 1 ? 'YOU WIN THE GRAND PRIX!' : `FINISHED ${ordinal(state.cars[0].place).toUpperCase()} OF 4`;
+      state.callout = state.cars[0].place === 1 ? 'YOU WIN THE GRAND PRIX!' : `FINISHED ${ordinal(state.cars[0].place).toUpperCase()} OF ${state.cars.length}`;
     }
 
     // A rival that finishes also records its time; the race ends when the

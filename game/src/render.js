@@ -183,7 +183,7 @@ export function createRenderer(canvas) {
     // five boats, so the marina reads in every screenshot.
     const boats = [
       { x: 430, y: 250, hull: '#ff5d73', sail: '#ffd23f' },
-      { x: 700, y: 225, hull: '#4cc9f0', sail: '#5ef2d6' },
+      { x: 620, y: 400, hull: '#4cc9f0', sail: '#5ef2d6' },
       { x: 900, y: 285, hull: '#c77dff', sail: '#ff5d73' },
       { x: 560, y: 330, hull: '#ffb347', sail: '#4cc9f0' },
       { x: 780, y: 380, hull: '#5ef2d6', sail: '#ffd23f' },
@@ -235,41 +235,42 @@ export function createRenderer(canvas) {
       ctx.strokeRect(x, y, 52, 24);
     }
     // Lighthouse in the upper-right infield: red/white stripes, a lit
-    // lamp room and a wide beam, so the harbour reads at a glance —
-    // the beam is now twice as wide and sweeps across the infield water.
+    // lamp room and a wide beam, so the harbour reads at a glance.
+    // (F5: moved 90 px south — the hook-shaped track's bay now runs
+    // where the lamp room used to be.)
     ctx.fillStyle = '#f2f5ff';
     ctx.beginPath();
-    ctx.moveTo(1002, 292); ctx.lineTo(1012, 216); ctx.lineTo(1032, 216); ctx.lineTo(1042, 292);
+    ctx.moveTo(1002, 382); ctx.lineTo(1012, 306); ctx.lineTo(1032, 306); ctx.lineTo(1042, 382);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#ff5d73';
     ctx.beginPath();
-    ctx.moveTo(1005, 272); ctx.lineTo(1039, 272); ctx.lineTo(1040, 254); ctx.lineTo(1004, 254);
+    ctx.moveTo(1005, 362); ctx.lineTo(1039, 362); ctx.lineTo(1040, 344); ctx.lineTo(1004, 344);
     ctx.closePath();
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(1009, 234); ctx.lineTo(1035, 234); ctx.lineTo(1033, 216); ctx.lineTo(1011, 216);
+    ctx.moveTo(1009, 324); ctx.lineTo(1035, 324); ctx.lineTo(1033, 306); ctx.lineTo(1011, 306);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#ffd23f';
     ctx.shadowColor = '#ffd23f';
     ctx.shadowBlur = 20;
-    ctx.fillRect(1008, 200, 28, 16);
+    ctx.fillRect(1008, 290, 28, 16);
     ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(255, 210, 63, 0.30)';
     ctx.beginPath();
-    ctx.moveTo(1008, 208); ctx.lineTo(890, 148); ctx.lineTo(890, 268); ctx.lineTo(1008, 208);
+    ctx.moveTo(1008, 298); ctx.lineTo(890, 238); ctx.lineTo(890, 358); ctx.lineTo(1008, 298);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = 'rgba(255, 210, 63, 0.14)';
     ctx.beginPath();
-    ctx.moveTo(1036, 208); ctx.lineTo(1140, 176); ctx.lineTo(1140, 240); ctx.lineTo(1036, 208);
+    ctx.moveTo(1036, 298); ctx.lineTo(1140, 266); ctx.lineTo(1140, 330); ctx.lineTo(1036, 298);
     ctx.closePath();
     ctx.fill();
     // Lamp glow where the beam starts, so the beam has a visible source.
     ctx.fillStyle = 'rgba(255, 210, 63, 0.5)';
     ctx.beginPath();
-    ctx.arc(1022, 208, 10, 0, Math.PI * 2);
+    ctx.arc(1022, 298, 10, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -393,6 +394,51 @@ export function createRenderer(canvas) {
       ctx.moveTo(11, -11); ctx.lineTo(-11, 11);
       ctx.stroke();
       ctx.restore();
+    }
+  }
+
+  // F7: wet-track sheen + puddle glints, drawn on the road under the cars
+  // while it rains (final lap). Low alpha so the asphalt, kerbs and
+  // furniture stay readable — the track must never look washed out.
+  function drawWetSheen(state) {
+    if (!state.rain) return;
+    traceTrack();
+    ctx.strokeStyle = 'rgba(170, 210, 255, 0.10)';
+    ctx.lineWidth = 70;
+    ctx.stroke();
+    for (const f of [0.22, 0.47, 0.68, 0.88]) {
+      const p = pointAt(f * TRACK_LENGTH);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+      ctx.fillStyle = 'rgba(190, 220, 255, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 26, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(230, 240, 255, 0.20)';
+      ctx.beginPath();
+      ctx.ellipse(-4, -2, 12, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // F7: light rain streaks, drawn over the scene (under the HUD and the
+  // labels, so both stay readable). Positions are a deterministic
+  // function of the race clock, so a staged shot is the same every time.
+  function drawRainStreaks(state) {
+    if (!state.rain) return;
+    ctx.strokeStyle = 'rgba(180, 210, 255, 0.30)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 90; i += 1) {
+      const bx = (i * 197.3) % WORLD.width;
+      const by = (i * 311.7) % WORLD.height;
+      const y = ((by + state.time * 540) % 760) - 20;
+      const x = bx + ((state.time * 70) % 40) - 20 + y * 0.08;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 7, y + 16);
+      ctx.stroke();
     }
   }
 
@@ -661,7 +707,7 @@ export function createRenderer(canvas) {
       'NEON HARBOR',
       [
         'Grand Prix — a 3-lap night race around the harbour circuit.',
-        'Beat Vex, Kiko and Mara. Boost pads fire you forward; oil and crates do not.',
+        'Beat Vex, Kiko, Mara, Nia and Otto. Boost pads fire you forward; oil and crates do not.',
         '↑ / W accelerate · ↓ / S brake · ← → steer · SHIFT nitro · P pause · M mute',
         bestMs ? `Your best race so far: ${fmtTime(bestMs / 1000)}` : 'No race finished yet — set the first time.',
       ],
@@ -677,7 +723,7 @@ export function createRenderer(canvas) {
     const player = state.cars[0];
     const total = player.finishTime ?? state.time;
     const lines = [
-      `You finished ${ordinal(player.place)} of 4 — total ${fmtTime(total)}`,
+      `You finished ${ordinal(player.place)} of ${state.cars.length} — total ${fmtTime(total)}`,
       `Best lap ${fmtTime(state.bestLap)}   ·   Laps: ${state.lapTimes.map((t) => fmtTime(t)).join('  ·  ') || '—'}`,
       `Best race ever: ${fmtTime(bestMs / 1000)}`,
       'Press R or click below to race again.',
@@ -691,9 +737,11 @@ export function createRenderer(canvas) {
       ctx.clearRect(-ox / scale, -oy / scale, canvas.width / scale, canvas.height / scale);
       drawHarbour();
       drawTrack();
+      drawWetSheen(state);
       const labelBoxes = [];
       for (const car of state.cars) drawCar(car);
       drawParticles(state);
+      drawRainStreaks(state);
       for (const car of state.cars) drawCarLabel(car, labelBoxes);
       // Overlays first, HUD last, so lap / speed / place are never dimmed
       // under a title or results panel. The crossing shot has no overlay:
